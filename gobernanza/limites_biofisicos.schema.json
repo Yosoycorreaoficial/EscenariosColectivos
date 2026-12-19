@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://escenarios-colectivos.invalid/schemas/limites-biofisicos.json",
+  "title": "Límites biofísicos",
+  "type": "object",
+  "required": [
+    "permeabilidad_minima",
+    "extraccion_maxima_m3"
+  ],
+  "properties": {
+    "permeabilidad_minima": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "Permeabilidad mínima aceptada en el índice relativo del modelo."
+    },
+    "extraccion_maxima_m3": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Extracción máxima diaria permitida en metros cúbicos."
+    }
+  },
+  "additionalProperties": false
+}
