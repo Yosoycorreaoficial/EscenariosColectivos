@@ -1,0 +1,333 @@
+Resumen Ejecutivo: Proyecto EscenariosColectivos
+EscenariosColectivos es una plataforma abierta de inteligencia territorial, mapeo social y simulación multiagente diseñada para auditar el impacto socioambiental de intervenciones urbanas y proyectar horizontes de transición regenerativa. Frente a los sistemas convencionales de planificación algorítmica —que operan como cajas negras orientadas a maximizar la renta del suelo o la eficiencia logística—, este software introduce un marco de geografía crítica radical y transparencia normativa.
+El sistema transforma datos georreferenciados en experiencias espaciales situadas (embodiment). Permite a comunidades, investigadores y planificadores evaluar los trade-offs (costos y beneficios) de cualquier proyecto antes de su ejecución material, imponiendo restricciones biofísicas estrictas (límites hídricos y de permeabilidad del suelo) y traduciendo los resultados en proyecciones de Realidad Aumentada móvil (WebXR) y estímulos sensoriales (hápticos y acústicos) directamente en el espacio público.
+ * Propuesta de Valor Central: Descentralizar la auditoría territorial, sustituyendo la opacidad tecnocrática por simulaciones explicables (XAI) donde agentes con mandatos contrapuestos (Biodiversidad, Justicia Espacial, Memoria Biocultural y Suficiencia Material) deliberan bajo reglas machine-readable.
+ * Modelo de Despliegue: Arquitectura híbrida desacoplada (Edge Soberano / PWA Móvil) que ejecuta el cómputo pesado en nodos locales o servidores comunitarios y despliega una interfaz ligera sin conexión (offline-first) en navegadores Android estándar, eliminando la dependencia de visores propietarios o tiendas de aplicaciones centralizadas.
+Flujo de Trabajo Operativo (Pipeline End-to-End)
+El ciclo de vida de una auditoría o simulación prefigurativa en EscenariosColectivos se ejecuta en seis fases secuenciales:
+ * Ingesta Multimodal y Anonimización en Origen: Se recolectan capas de datos institucionales abiertos (hidrología, uso de suelo, censos) y registros de contra-mapeo ciudadano (rutas de cuidado, puntos de riesgo, memoria biocultural). Antes de ingresar al sistema, el cliente móvil elimina metadatos identificables y aplica difuminado espacial (spatial jittering) para proteger la privacidad de los habitantes.
+ * Construcción del Grafo Semántico Territorial: El motor estructura el espacio como una red topológica dirigida (DiGraph), vinculando parcelas e infraestructuras mediante flujos materiales (escorrentía pluvial, cadenas de movilidad, externalización de contaminación) para rastrear cómo una alteración aguas arriba impacta a poblaciones vulnerables aguas abajo.
+ * Deliberación Multiagente y Veto Biofísico: Se someten a evaluación los escenarios propuestos (ej. Base vs. Regenerativo). Cada agente calcula su función de utilidad; si una intervención viola los umbrales ecológicos de la cuenca o destruye patrimonio crítico, se activa un veto duro que bloquea su aprobación independientemente de su rentabilidad.
+ * Auditoría Causal y Explicabilidad (XAI): El sistema sintetiza los puntajes, identifica asimetrías en la distribución de riesgos y genera justificaciones en lenguaje natural que explican qué actor absorbe los costos y qué condiciones se requieren para mitigar el impacto.
+ * Compilación y Serialización Espacial (GeoJSON): Los resultados se empaquetan en un archivo estándar GeoJSON enriquecido con métricas físicas derivadas (como la cota de inundación proyectada en metros o el índice de estrés térmico).
+ * Proyección Encarnada en Campo (WebXR y Actuadores Somáticos): Los habitantes descargan el paquete en sus teléfonos móviles y apuntan la cámara hacia el predio en disputa. El visor ancla los polígonos 3D sobre el paisaje real mediante GPS y magnetómetro, mientras los actuadores somáticos traducen el nivel de riesgo en patrones de vibración háptica y paisajes sonoros binaurales.
+Arquitectura del Software
+El sistema opera bajo un patrón de arquitectura desacoplada en tres capas para garantizar soberanía tecnológica, auditabilidad normativa y ejecución fluida en dispositivos móviles de gama media:
+| Capa Arquitectónica | Componentes Principales | Stack Tecnológico | Responsabilidad Técnica |
+|---|---|---|---|
+| 1. Gobernanza como Código (gobernanza/) | estatutos_comunes.rego
+limites_biofisicos.schema.json | JSON Schema / Rego (OPA) | Aísla las reglas normativas y los umbrales ecológicos fuera del código fuente para permitir su inspección y modificación directa por asambleas comunitarias. |
+| 2. Núcleo de Simulación (escenarios_colectivos/) | grafo.py
+agentes.py
+auditoria.py | Python 3.11+, NetworkX, NumPy, GeoPandas, Shapely | Procesa la topología territorial, ejecuta el modelo multiagente con vetos biofísicos, calcula métricas XAI y exporta el escenario compilado en GeoJSON. |
+| 3. Cliente Móvil Encarnado (cliente_movil_xr/) | index.html, sw.js
+visor-ar.js
+actuadores-somaticos.js | HTML5, JavaScript (ES6+), A-Frame, AR.js, Web Audio API | Renderiza capas 3D georreferenciadas sobre la cámara del móvil, gestiona la caché offline y traduce variables ambientales a estímulos hápticos y auditivos. |
+Scripts Principales del Sistema
+A continuación se integran los tres módulos ejecutables que conforman el núcleo funcional de la plataforma: el motor de auditoría en Python, el visor de Realidad Aumentada móvil y el controlador de traducción sensorial.
+1. Núcleo de Simulación y Auditoría (escenarios_colectivos/auditoria.py y agentes.py)
+import json
+import networkx as nx
+import numpy as np
+from dataclasses import dataclass
+from typing import Dict, List, Tuple
+
+@dataclass
+class NodoTerritorial:
+    id: str
+    nombre: str
+    tipo: str
+    coords: Tuple[float, float]
+    permeabilidad_suelo: float
+    valor_memoria_biocultural: float
+    poblacion_vulnerable: int
+    acceso_servicios: float
+
+@dataclass
+class IntervencionPropuesta:
+    nombre: str
+    nodo_objetivo: str
+    cambio_permeabilidad: float
+    consumo_hidrico_m3_dia: float
+    generacion_empleo_local: int
+    impacto_trafico_pesado: float
+    destruccion_memoria: float
+
+class GrafoTerritorial:
+    def __init__(self):
+        self.grafo = nx.DiGraph()
+
+    def agregar_nodo(self, nodo: NodoTerritorial) -> None:
+        self.grafo.add_node(nodo.id, data=nodo)
+
+    def conectar_flujo(self, origen: str, destino: str, tipo_flujo: str, peso: float) -> None:
+        self.grafo.add_edge(origen, destino, tipo=tipo_flujo, peso=peso)
+
+    def propagar_impacto_hidrico(self, nodo_id: str, delta_permeabilidad: float) -> Dict[str, float]:
+        impactos = {}
+        for _, vecino, datos in self.grafo.out_edges(nodo_id, data=True):
+            if datos["tipo"] == "escorrentia_hidrica":
+                riesgo = abs(delta_permeabilidad) * datos["peso"]
+                impactos[vecino] = round(riesgo, 3)
+        return impactos
+
+class AgenteBiodiversidad:
+    def __init__(self):
+        self.nombre = "Biodiversidad_Cuenca"
+
+    def evaluar(self, territorio: GrafoTerritorial, proyecto: IntervencionPropuesta, limites: Dict) -> Dict:
+        nodo: NodoTerritorial = territorio.grafo.nodes[proyecto.nodo_objetivo]["data"]
+        nueva_perm = max(0.0, nodo.permeabilidad_suelo + proyecto.cambio_permeabilidad)
+        viola_suelo = nueva_perm < limites["permeabilidad_minima"]
+        viola_agua = proyecto.consumo_hidrico_m3_dia > limites["extraccion_maxima_m3"]
+        veto = viola_suelo or viola_agua
+        puntaje = -1.0 if veto else (nueva_perm - 0.5)
+        
+        razones = []
+        if viola_suelo:
+            razones.append(f"Permeabilidad cae a {nueva_perm:.2f} (mínimo: {limites['permeabilidad_minima']})")
+        if viola_agua:
+            razones.append(f"Consumo hídrico ({proyecto.consumo_hidrico_m3_dia} m3/d) excede recarga")
+            
+        return {
+            "agente": self.nombre,
+            "puntaje": round(puntaje, 2),
+            "veto_duro": veto,
+            "justificacion_xai": "; ".join(razones) if razones else "Dentro de los límites metabólicos."
+        }
+
+class AgenteEquidad:
+    def __init__(self):
+        self.nombre = "Justicia_Espacial"
+
+    def evaluar(self, territorio: GrafoTerritorial, proyecto: IntervencionPropuesta, limites: Dict) -> Dict:
+        riesgos = territorio.propagar_impacto_hidrico(proyecto.nodo_objetivo, proyecto.cambio_permeabilidad)
+        pob_afectada = sum(
+            territorio.grafo.nodes[nid]["data"].poblacion_vulnerable
+            for nid, r in riesgos.items() if r > 0.4
+        )
+        penalizacion = (pob_afectada / 1000.0) * 0.5 + (proyecto.impacto_trafico_pesado * 0.6)
+        beneficio = min(0.5, proyecto.generacion_empleo_local / 500.0)
+        puntaje = float(np.clip(beneficio - penalizacion, -1.0, 1.0))
+        return {
+            "agente": self.nombre,
+            "puntaje": round(puntaje, 2),
+            "veto_duro": False,
+            "justificacion_xai": f"Expone a {pob_afectada} habitantes vulnerables a riesgo hídrico/vial."
+        }
+
+def ejecutar_auditoria_territorial(
+    territorio: GrafoTerritorial,
+    escenarios: List[IntervencionPropuesta],
+    limites_biofisicos: Dict
+) -> Dict:
+    agentes = [AgenteBiodiversidad(), AgenteEquidad()]
+    features = []
+    
+    for proyecto in escenarios:
+        evaluaciones = [ag.evaluar(territorio, proyecto, limites_biofisicos) for ag in agentes]
+        vetos = [ev["agente"] for ev in evaluaciones if ev["veto_duro"]]
+        puntaje_global = float(np.mean([ev["puntaje"] for ev in evaluaciones]))
+        estado = "RECHAZADO_POR_VETO" if vetos else ("APROBADO_CON_CONDICIONES" if puntaje_global > 0 else "DESFAVORABLE")
+        nodo = territorio.grafo.nodes[proyecto.nodo_objetivo]["data"]
+        
+        features.append({
+            "type": "Feature",
+            "geometry": {"type": "Point", "coordinates": list(nodo.coords)},
+            "properties": {
+                "escenario": proyecto.nombre,
+                "estado_auditoria": estado,
+                "vetos_activos": vetos,
+                "indice_equilibrio_territorial": round(puntaje_global, 3),
+                "cota_inundacion_proyectada_m": round(abs(proyecto.cambio_permeabilidad) * 1.8, 2),
+                "desglose_xai": evaluaciones
+            }
+        })
+        
+    return {
+        "type": "FeatureCollection",
+        "metadata": {"sistema": "EscenariosColectivos v0.1.0", "auditoria_etica": True},
+        "features": features
+    }
+
+2. Actuadores Somáticos en Navegador Móvil (cliente_movil_xr/js/actuadores-somaticos.js)
+Este módulo traduce las métricas del GeoJSON en estímulos físicos (vibración háptica y frecuencias acústicas) para que el usuario perciba el riesgo territorial sin depender exclusivamente de la pantalla.
+class ActuadorSomatico {
+  constructor() {
+    this.audioCtx = null;
+    this.oscilador = null;
+    this.activo = false;
+  }
+
+  iniciarAudio() {
+    if (!this.audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      this.audioCtx = new AudioContext();
+    }
+  }
+
+  /**
+   * Traduce la evaluación de auditoría en fricción háptica y paisaje sonoro
+   * @param {Object} propiedadesGeoJSON - Propiedades del escenario activo
+   */
+  activarRespuestaEncarnada(propiedadesGeoJSON) {
+    const { estado_auditoria, cota_inundacion_proyectada_m, indice_equilibrio_territorial } = propiedadesGeoJSON;
+
+    // 1. Feedback Háptico (API de Vibración Android)
+    if ("vibrate" in navigator) {
+      if (estado_auditoria === "RECHAZADO_POR_VETO") {
+        // Patrón de alerta crítica: pulsos rápidos e irregulares de alta fricción
+        navigator.vibrate([300, 100, 300, 100, 500]);
+      } else if (cota_inundacion_proyectada_m > 0.5) {
+        // Pulso rítmico proporcional al nivel de inundación proyectado
+        const duracion = Math.min(800, Math.round(cota_inundacion_proyectada_m * 300));
+        navigator.vibrate([duracion, 200, duracion]);
+      } else {
+        // Escenario regenerativo: pulso suave de baja frecuencia
+        navigator.vibrate(80);
+      }
+    }
+
+    // 2. Síntesis Acústica Situada (Web Audio API)
+    this.iniciarAudio();
+    this.detenerSonido();
+
+    this.oscilador = this.audioCtx.createOscillator();
+    const ganancia = this.audioCtx.createGain();
+
+    if (indice_equilibrio_territorial < 0) {
+      // Tono grave disonante (tensión ambiental / saturación industrial)
+      this.oscilador.type = "sawtooth";
+      this.oscilador.frequency.setValueAtTime(65, this.audioCtx.currentTime); // 65 Hz
+      ganancia.gain.setValueAtTime(0.15, this.audioCtx.currentTime);
+    } else {
+      // Tono armónico limpio (equilibrio metabólico)
+      this.oscilador.type = "sine";
+      this.oscilador.frequency.setValueAtTime(220, this.audioCtx.currentTime); // 220 Hz
+      ganancia.gain.setValueAtTime(0.08, this.audioCtx.currentTime);
+    }
+
+    this.oscilador.connect(ganancia);
+    ganancia.connect(this.audioCtx.destination);
+    this.oscilador.start();
+    this.activo = true;
+
+    // Detener tono automáticamente tras 3 segundos para evitar fatiga auditiva
+    setTimeout(() => this.detenerSonido(), 3000);
+  }
+
+  detenerSonido() {
+    if (this.oscilador && this.activo) {
+      this.oscilador.stop();
+      this.oscilador.disconnect();
+      this.activo = false;
+    }
+  }
+}
+
+3. Visor Georreferenciado WebXR (cliente_movil_xr/index.html)
+Integra la cámara, el GPS y el magnetómetro del dispositivo móvil con el motor de actuadores somáticos para proyectar la cota de inundación sobre el espacio físico.
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>EscenariosColectivos — Visor Territorial WebXR</title>
+  <script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar-nft.js"></script>
+  <script src="./js/actuadores-somaticos.js"></script>
+  <style>
+    body { margin: 0; overflow: hidden; font-family: system-ui, sans-serif; }
+    #hud {
+      position: fixed; bottom: 16px; left: 16px; right: 16px;
+      background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+      padding: 14px; border-radius: 8px; border-left: 4px solid #ef4444;
+      z-index: 1000; font-size: 13px;
+    }
+    .controles { margin-top: 10px; display: flex; gap: 8px; }
+    button {
+      background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
+      padding: 8px 12px; border-radius: 4px; font-size: 12px; cursor: pointer;
+    }
+    button.activo { background: #dc2626; border-color: #ef4444; color: #fff; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <strong id="titulo-escenario">Cargando Auditoría Territorial...</strong>
+    <div id="detalle-xai" style="margin-top: 4px; color: #cbd5e1;">Calibrando sensores GNSS...</div>
+    <div class="controles">
+      <button id="btn-base" class="activo" onclick="seleccionarEscenario(0)">Escenario Base</button>
+      <button id="btn-regen" onclick="seleccionarEscenario(1)">Escenario Regenerativo</button>
+    </div>
+  </div>
+
+  <a-scene vr-mode-ui="enabled: false" arjs="sourceType: webcam; videoTexture: true; debugUIEnabled: false;">
+    <a-camera gps-camera="minDistance: 5; maxDistance: 500;" rotation-reader></a-camera>
+    <a-box id="poligono-riesgo" position="0 0.75 0" scale="25 1.5 25" material="color: #dc2626; opacity: 0.45; transparent: true;"></a-box>
+  </a-scene>
+
+  <script>
+    const actuador = new ActuadorSomatico();
+    let datosGeoJSON = null;
+
+    // Simulación de carga desde el archivo exportado por auditoria.py
+    async function cargarEscenarios() {
+      // En producción: const res = await fetch('../datos_ejemplo/resultado.geojson');
+      datosGeoJSON = {
+        features: [
+          {
+            geometry: { coordinates: [-99.1332, 19.4326] },
+            properties: {
+              escenario: "Base: Macro-CEDIS Convencional",
+              estado_auditoria: "RECHAZADO_POR_VETO",
+              indice_equilibrio_territorial: -0.82,
+              cota_inundacion_proyectada_m: 1.44,
+              desglose_xai: [{ justificacion_xai: "Permeabilidad cae a 0.05 (mínimo: 0.45)" }]
+            }
+          },
+          {
+            geometry: { coordinates: [-99.1332, 19.4326] },
+            properties: {
+              escenario: "Regenerativo: Centro Agroecológico",
+              estado_auditoria: "APROBADO_CON_CONDICIONES",
+              indice_equilibrio_territorial: 0.45,
+              cota_inundacion_proyectada_m: 0.18,
+              desglose_xai: [{ justificacion_xai: "Dentro de los límites metabólicos de la cuenca." }]
+            }
+          }
+        ]
+      };
+      seleccionarEscenario(0);
+    }
+
+    function seleccionarEscenario(indice) {
+      if (!datosGeoJSON) return;
+      const feature = datosGeoJSON.features[indice];
+      const props = feature.properties;
+      const [lon, lat] = feature.geometry.coordinates;
+
+      // Actualizar HUD
+      document.getElementById('titulo-escenario').innerText = `${props.escenario} [${props.estado_auditoria}]`;
+      document.getElementById('detalle-xai').innerText = props.desglose_xai[0].justificacion_xai;
+      
+      document.getElementById('btn-base').classList.toggle('activo', indice === 0);
+      document.getElementById('btn-regen').classList.toggle('activo', indice === 1);
+
+      // Actualizar geometría 3D en AR
+      const box = document.getElementById('poligono-riesgo');
+      const altura = props.cota_inundacion_proyectada_m;
+      box.setAttribute('gps-entity-place', `latitude: ${lat}; longitude: ${lon};`);
+      box.setAttribute('scale', `25 ${altura} 25`);
+      box.setAttribute('position', `0 ${altura / 2} 0`);
+      box.setAttribute('material', `color: ${indice === 0 ? '#dc2626' : '#059669'}; opacity: 0.45; transparent: true;`);
+
+      // Disparar respuesta sensorial (háptica + sonido)
+      actuador.activarRespuestaEncarnada(props);
+    }
+
+    window.onload = cargarEscenarios;
+  </script>
+</body>
+</html>
+
